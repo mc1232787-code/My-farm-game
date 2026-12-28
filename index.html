@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#203b25"><title>My Farm</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#203b25;color:#fff;font-family:system-ui}#game{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:none}
+#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;justify-content:space-between;pointer-events:none;flex-wrap:wrap}
+.stat{background:#17251ddd;border:2px solid #a5c77b;border-radius:9px;padding:5px 8px;font-size:12px;text-shadow:1px 1px #000}
+#hint{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#17251ddd;padding:5px 9px;border-radius:8px;font-size:12px;white-space:nowrap}
+#pad{position:fixed;bottom:12px;left:12px;display:flex;gap:8px;align-items:end}
+.ctrl{width:54px;height:54px;border:2px solid #d5e5a2;border-radius:13px;background:#263e2bdc;color:white;font-size:22px;font-weight:bold;touch-action:none}
+#actions{position:fixed;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(2,58px);gap:7px}
+#actions .ctrl{width:58px;height:48px;font-size:12px}
+#menu{position:fixed;inset:0;background:#102015df;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.panel{max-width:420px;background:#29472c;border:4px solid #b5d58a;border-radius:16px;padding:22px;box-shadow:0 8px 0 #142417}
+h1{font-size:36px;margin:0 0 8px;color:#f3d77d;text-shadow:3px 3px #593c28}p{line-height:1.4}
+button{cursor:pointer}.main{padding:12px 25px;border:0;border-radius:10px;background:#e2b95f;color:#342818;font-weight:900;font-size:17px}
+#toast{position:fixed;bottom:120px;left:50%;transform:translateX(-50%);background:#17251ddd;padding:8px 12px;border-radius:8px;display:none}
+</style></head><body>
+<canvas id="game" width="480" height="270"></canvas>
+<div id="hud"><div class="stat" id="day">Dia 1 · 08:00</div><div class="stat" id="energy">⚡ Energia 100</div><div class="stat" id="water">💧 Sede 100</div><div class="stat" id="food">🍎 Fome 100</div><div class="stat" id="coins">🪙 20</div></div>
+<div id="hint">Explore, plante e cuide dos animais!</div>
+<div id="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="down">▼</button><button class="ctrl" data-key="right">▶</button></div>
+<div id="actions"><button class="ctrl" id="act">Ação</button><button class="ctrl" id="seed">Semente</button><button class="ctrl" id="eat">Comer</button><button class="ctrl" id="drink">Beber</button><button class="ctrl" id="sleep">Dormir</button><button class="ctrl" id="feed">Ração</button></div>
+<div id="menu"><div class="panel"><h1>🌻 MY FARM</h1><p>Sua pequena fazenda está esperando por você!<br>Plante, colha, cuide dos bichinhos e aproveite cada dia.</p><p><small>Toque nos controles para andar. Aproxime-se dos canteiros e animais para interagir.</small></p><button class="main" id="start">COMEÇAR A JOGAR</button></div></div>
+<div id="toast"></div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
+let px=235,py=145,day=1,hour=8,energy=100,water=100,food=100,coins=20,started=false,seed=5,plants=[],animals=[{x:90,y:95,t:'🐔',name:'Galinha',tamed:false},{x:365,y:95,t:'🐄',name:'Vaca',tamed:false},{x:390,y:180,t:'🐑',name:'Ovelha',tamed:false},{x:100,y:190,t:'🐇',name:'Coelho',tamed:false}],keys={};
+const toast=(s)=>{let e=document.getElementById('toast');e.textContent=s;e.style.display='block';setTimeout(()=>e.style.display='none',1800)};
+function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
+function draw(){
+rect(0,0,480,270,'#75b85a');
+for(let y=0;y<270;y+=24)for(let x=0;x<480;x+=24){rect(x+((y/24)%2)*3,y,20,20,'#7fc260');rect(x+4,y+5,2,2,'#a1d477')}
+rect(0,0,480,40,'#609c4c'); // top grass
+// paths
+rect(205,40,70,230,'#c9a36b');rect(0,125,480,45,'#c9a36b');
+for(let i=0;i<8;i++){rect(210+i*8,45,2,215,'#b88c58');rect(8+i*22,145,12,2,'#b88c58')}
+// house
+rect(185,48,110,65,'#b76b48');rect(176,44,128,12,'#65412f');rect(224,77,28,36,'#5b382b');rect(195,65,17,16,'#b9e6e8');rect(268,65,17,16,'#b9e6e8');
+// crop beds
+for(let i=0;i<5;i++){let x=25+i*36;rect(x,205,28,24,'#79502f');rect(x+4,210,20,14,'#98633a');let p=plants.find(a=>a.x===x);if(p){ctx.font='16px serif';ctx.fillText(p.grown?'🌽':'🌱',x+5,220)}}
+animals.forEach(a=>{ctx.font='20px serif';ctx.fillText(a.t,a.x,a.y);if(a.tamed){ctx.fillStyle='#fff';ctx.font='9px sans-serif';ctx.fillText('♥',a.x+5,a.y-12)}});
+ctx.fillStyle='#243a24';ctx.fillRect(px-7,py-8,14,18);ctx.fillStyle='#f0c69b';ctx.fillRect(px-5,py-17,10,10);ctx.fillStyle='#503322';ctx.fillRect(px-6,py-19,12,5);ctx.fillStyle='#4d83c4';ctx.fillRect(px-7,py-7,14,9);
+}
+function hud(){document.getElementById('day').textContent=`Dia ${day} · ${String(hour).padStart(2,'0')}:00`;document.getElementById('energy').textContent='⚡ Energia '+energy;document.getElementById('water').textContent='💧 Sede '+water;document.getElementById('food').textContent='🍎 Fome '+food;document.getElementById('coins').textContent='🪙 '+coins}
+function tick(){if(!started)return;hour++;if(hour>=24){hour=6;day++;energy=Math.max(35,energy);toast('Um novo dia começou!')}water=Math.max(0,water-2);food=Math.max(0,food-1);if(hour%3===0)energy=Math.max(0,energy-1);hud()}
+function move(){let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);px=Math.max(10,Math.min(470,px+dx*2));py=Math.max(55,Math.min(255,py+dy*2));}
+function action(){let a=animals.find(a=>Math.hypot(a.x-px,a.y-py)<38);if(a){if(!a.tamed){a.tamed=true;toast(a.name+' foi domesticado! ❤️')}else{toast(a.name+' está feliz! ❤️')}return}let p=plants.find(p=>Math.hypot(p.x-px,p.y-py)<35);if(p&&p.grown){coins+=8;plants=plants.filter(q=>q!==p);toast('Colheita vendida: +8 moedas');hud();return}if(Math.hypot(px-240,py-90)<65){toast('Esta é sua casa. Use Dormir para descansar.');return}toast('Nada para interagir aqui.')}
+function plant(){if(seed<=0){toast('Você está sem sementes!');return}let x=25+Math.round((px-25)/36)*36;x=Math.max(25,Math.min(169,x));if(py<190||py>245){toast('Vá até os canteiros na parte de baixo.');return}if(plants.some(p=>p.x===x)){toast('Esse canteiro já está ocupado.');return}plants.push({x,grown:false});seed--;toast('Semente plantada!');setTimeout(()=>{let p=plants.find(p=>p.x===x);if(p)p.grown=true},12000)}
+function bind(id,fn){document.getElementById(id).addEventListener('click',fn)}
+bind('start',()=>{started=true;document.getElementById('menu').style.display='none';toast('Bem-vindo à sua fazenda!')});
+bind('act',action);bind('seed',plant);bind('eat',()=>{food=Math.min(100,food+30);energy=Math.min(100,energy+5);toast('Você comeu!');hud()});bind('drink',()=>{water=100;toast('Você bebeu água!');hud()});bind('feed',()=>{let a=animals.find(a=>Math.hypot(a.x-px,a.y-py)<45);if(a){a.tamed=true;toast('Você alimentou '+a.name+'!')}else toast('Chegue perto de um animal.')});bind('sleep',()=>{day++;hour=6;energy=100;water=100;food=100;toast('Você dormiu. Energia recuperada!');hud()});
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+window.addEventListener('keydown',e=>{let m={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down'};if(m[e.key])keys[m[e.key]]=true;if(e.key===' '){action();e.preventDefault()}});window.addEventListener('keyup',e=>{let m={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down'};if(m[e.key])keys[m[e.key]]=false});
+setInterval(()=>{move();draw()},30);setInterval(tick,18000);draw();hud();
+window.showPause=()=>toast('Use o botão Dormir para encerrar o dia.');
+</script></body></html>

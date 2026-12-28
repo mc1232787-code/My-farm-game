@@ -1,0 +1,28 @@
+MY FARM — PROJETO ANDROID
+
+O que está incluído:
+- Projeto Android em Java com WebView e jogo local incluído em app/src/main/assets/index.html.
+- Ícone, nome My Farm, tela cheia e controles de toque.
+- Mecânicas iniciais: movimento, energia, sede, fome, dia/horário, plantar, colher, animais e alimentação/domesticação.
+
+IMPORTANTE:
+Este ZIP é o CÓDIGO-FONTE do aplicativo, não é um APK pronto.
+Ele ainda precisa ser compilado com Android SDK e Gradle em um ambiente de compilação Android.
+Não renomeie o ZIP para .apk: isso não funciona.
+
+Configuração do projeto:
+- Android Gradle Plugin: 8.7.3
+- Gradle recomendado: 8.9
+- JDK: 17
+- compileSdk: 35
+- minSdk: 23
+- applicationId: com.myfarm.game
+
+Para gerar APK de teste:
+  gradle assembleDebug
+Arquivo esperado:
+  app/build/outputs/apk/debug/app-debug.apk
+
+Para publicar na Google Play, será necessário gerar um Android App Bundle (AAB) assinado, configurar a Play Console, preencher a ficha do app e cumprir os requisitos atuais de teste e publicação do Google.
+
+O jogo é uma primeira versão jogável/protótipo. Ele não contém ainda todos os recursos de um jogo comercial completo. Faça testes antes de distribuir.
